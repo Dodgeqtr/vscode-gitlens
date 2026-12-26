@@ -50,3 +50,17 @@ tsconfig*.tsbuildinfo
 webpack.config*.mjs
 yarn.lock
 .wdio-vscode-service
+**/*.bak
+**/*.bak-*
+**/*.log
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.vsix
+coverage/**
+**/.git/**
+pnpm-workspace.yaml
+CLAUDE.md

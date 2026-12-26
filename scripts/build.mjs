@@ -87,6 +87,11 @@ const child = spawn(cmd, [], {
 	},
 });
 
-child.on('exit', code => {
-	process.exit(code || 0);
+child.on('error', error => {
+	console.error(error);
+	process.exit(1);
+});
+
+child.on('exit', (code, signal) => {
+	process.exit(signal || code === null ? 1 : code);
 });
