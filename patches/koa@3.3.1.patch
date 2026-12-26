@@ -1,0 +1,13 @@
+diff --git a/lib/request.js b/lib/request.js
+index c3937f2..ee7cbe8 100644
+--- a/lib/request.js
++++ b/lib/request.js
+@@ -259,6 +259,8 @@ module.exports = {
+     }
+     if (!host) return ''
+     host = splitCommaSeparatedValues(host, 1)[0]
++    // A Host authority cannot contain path/query/fragment delimiters or spaces.
++    if (INVALID_IPV6_HOST_CHARACTERS.test(host)) return ''
+     // Host header may contain userinfo (e.g., "user@host") which is invalid per RFC 7230.
+     // Use URL parser to correctly extract the host portion.
+     if (host.includes('@')) {

@@ -1,0 +1,27 @@
+diff --git a/out/server/app.js b/out/server/app.js
+index ac40546..4fe764b 100644
+--- a/out/server/app.js
++++ b/out/server/app.js
+@@ -17,6 +17,22 @@ const mounts_1 = require("./mounts");
+ const extensions_1 = require("./extensions");
+ async function createApp(config) {
+     const app = new Koa();
++    // Reject malformed raw Host before it can be used in CORS or generated URLs.
++    app.use((ctx, next) => {
++        const host = ctx.get('Host');
++        if (!host || host !== ctx.host || !/^(?:\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(?::[0-9]+)?$/.test(host)) {
++            ctx.status = 400;
++            return;
++        }
++        try {
++            new URL('http://' + host);
++        }
++        catch {
++            ctx.status = 400;
++            return;
++        }
++        return next();
++    });
+     app.use(morgan('dev', { skip: (req, res) => !config.printServerLog && (res.statusCode >= 200 && res.statusCode < 300) }));
+     // CORS
+     app.use(cors({

@@ -62,7 +62,7 @@ async function buildTests(target) {
 }
 
 try {
-	await Promise.allSettled([buildTests('node')]);
+	await buildTests('node');
 } catch (ex) {
 	console.error(ex);
 	process.exit(1);

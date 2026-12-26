@@ -11,7 +11,7 @@ import { configs as litConfigs } from 'eslint-plugin-lit';
 import { configs as wcConfigs } from 'eslint-plugin-wc';
 import noSrcImports from './scripts/eslint-rules/no-src-imports.mjs';
 import noEnvWithoutJs from './scripts/eslint-rules/no-env-without-js.mjs';
-import reactCompiler from 'eslint-plugin-react-compiler';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { fileURLToPath } from 'node:url';
 
 /** @type {Awaited<import('typescript-eslint').Config>[number]['languageOptions']} */
@@ -437,7 +437,7 @@ export default defineConfig(
 			litConfigs['flat/recommended'],
 			wcConfigs['flat/recommended'],
 			wcConfigs['flat/best-practice'],
-			reactCompiler.configs.recommended,
+			reactHooks.configs.flat.recommended,
 		],
 		languageOptions: { ...defaultLanguageOptions, globals: { ...globals.browser } },
 		rules: {
