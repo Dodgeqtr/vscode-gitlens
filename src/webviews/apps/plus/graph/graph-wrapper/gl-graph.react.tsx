@@ -48,6 +48,7 @@ import type { GlButton } from '../../../shared/components/button.js';
 import type { CodeIcon } from '../../../shared/components/code-icon.js';
 import { GlMarkdown } from '../../../shared/components/markdown/markdown.react.jsx';
 import type { GraphStateProvider } from '../stateProvider.js';
+import { applyGraphWrapperUpdate } from './gl-graph.state.js';
 import '../../../shared/components/button.js';
 import '../../../shared/components/code-icon.js';
 
@@ -258,8 +259,26 @@ function checkUniqueBranchSelection(selectedRows: GraphRow[]): boolean {
 
 export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 	const [graph, _graphRef] = useState<GraphContainer | null>(null);
-	const [context, setContext] = useState(initProps.context);
-	const [props, setProps] = useState(initProps);
+	const [state, setState] = useState(() => ({ props: initProps, context: initProps.context }));
+	const { props, context } = state;
+	const { subscriber, setRef, activeRow, rows: graphRows, excludeRefs, config: graphConfig, searchResults } = props;
+	const {
+		onChangeColumns,
+		onChangeRefsVisibility,
+		onChangeSelection,
+		onChangeVisibleDays,
+		onMissingAvatars,
+		onMissingRefsMetadata,
+		onMoreRows,
+		onMouseLeave,
+		onRefDoubleClick,
+		onRowAction,
+		onRowActionHover,
+		onRowContextMenu,
+		onRowDoubleClick,
+		onRowHover,
+		onRowUnhover,
+	} = initProps;
 	const [selectionContexts, setSelectionContexts] = useState<SelectionContexts | undefined>();
 
 	// Cache for parsed row contexts to avoid repeated JSON.parse calls
@@ -282,48 +301,40 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 		return parsed;
 	}, []);
 
-	// Register the state updater function with the subscriber if provided
+	// Apply subscriber props and reset the local menu context only when its base context changes.
 	useEffect(
 		() =>
-			props.subscriber?.(newProps => {
-				// Update state based on new props
-				// if (newProps.context !== context) {
-				// 	setContext(newProps.context);
-				// }
-				setProps(currentProps => ({ ...currentProps, ...newProps }));
+			subscriber?.(newProps => {
+				setState(current => applyGraphWrapperUpdate(current, newProps));
 			}),
-		[props.subscriber],
+		[subscriber],
 	);
-
-	useEffect(() => {
-		setContext(props.context);
-	}, [props.context]);
 
 	const graphRef = useCallback(
 		(graph: GraphContainer) => {
 			_graphRef(graph);
-			props.setRef(graph);
+			setRef(graph);
 		},
-		[props.setRef],
+		[setRef],
 	);
 
 	const handleKeyDown = useCallback(
 		(e: KeyboardEvent) => {
 			if (e.key === 'Enter' || e.key === ' ') {
-				const sha = getActiveRowInfo(props.activeRow)?.id;
+				const sha = getActiveRowInfo(activeRow)?.id;
 				if (sha == null) return;
 
 				// TODO@eamodio a bit of a hack since the graph container ref isn't exposed in the types
 				const _graph = (graph as any)?.graphContainerRef.current;
 				if (!e.composedPath().some(el => el === _graph)) return;
 
-				const row = props.rows?.find(r => r.sha === sha);
+				const row = graphRows?.find(r => r.sha === sha);
 				if (row == null) return;
 
-				initProps.onRowDoubleClick?.({ row: row, preserveFocus: e.key !== 'Enter' });
+				onRowDoubleClick?.({ row: row, preserveFocus: e.key !== 'Enter' });
 			}
 		},
-		[graph, props.activeRow, props.rows, initProps.onRowDoubleClick],
+		[graph, activeRow, graphRows, onRowDoubleClick],
 	);
 
 	useEffect(() => {
@@ -350,24 +361,24 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 
 	const handleOnGraphMouseLeave = useCallback(
 		(_event: React.MouseEvent<any>) => {
-			initProps.onMouseLeave?.();
+			onMouseLeave?.();
 			stopColumnResize();
 		},
-		[initProps.onMouseLeave, stopColumnResize],
+		[onMouseLeave, stopColumnResize],
 	);
 
 	const handleMissingAvatars = useCallback(
 		(emails: GraphAvatars) => {
-			initProps.onMissingAvatars?.(emails);
+			onMissingAvatars?.(emails);
 		},
-		[initProps.onMissingAvatars],
+		[onMissingAvatars],
 	);
 
 	const handleMissingRefsMetadata = useCallback(
 		(metadata: GraphMissingRefsMetadata) => {
-			initProps.onMissingRefsMetadata?.(metadata);
+			onMissingRefsMetadata?.(metadata);
 		},
-		[initProps.onMissingRefsMetadata],
+		[onMissingRefsMetadata],
 	);
 
 	const handleToggleColumnSettings = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
@@ -382,13 +393,13 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 	}, []);
 
 	const handleMoreCommits = useCallback(() => {
-		initProps.onMoreRows?.();
-	}, [initProps.onMoreRows]);
+		onMoreRows?.();
+	}, [onMoreRows]);
 
 	const handleOnColumnResized = useCallback(
 		(columnName: GraphColumnName, columnSettings: GraphColumnSetting) => {
 			if (columnSettings.width) {
-				initProps.onChangeColumns?.({
+				onChangeColumns?.({
 					[columnName]: {
 						width: columnSettings.width,
 						isHidden: columnSettings.isHidden,
@@ -398,17 +409,17 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 				});
 			}
 		},
-		[initProps.onChangeColumns],
+		[onChangeColumns],
 	);
 
 	const handleOnGraphVisibleRowsChanged = useCallback(
 		(top: GraphRow, bottom: GraphRow) => {
-			initProps.onChangeVisibleDays?.({
+			onChangeVisibleDays?.({
 				top: new Date(top.date).setHours(23, 59, 59, 999),
 				bottom: new Date(bottom.date).setHours(0, 0, 0, 0),
 			});
 		},
-		[initProps.onChangeVisibleDays],
+		[onChangeVisibleDays],
 	);
 
 	const handleOnGraphColumnsReOrdered = useCallback(
@@ -417,15 +428,15 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 			for (const [columnName, config] of Object.entries(columnsSettings as GraphColumnsConfig)) {
 				graphColumnsConfig[columnName] = { ...config };
 			}
-			initProps.onChangeColumns?.(graphColumnsConfig);
+			onChangeColumns?.(graphColumnsConfig);
 		},
-		[initProps.onChangeColumns],
+		[onChangeColumns],
 	);
 
 	// dirty trick to avoid mutations on the GraphContainer side
 	const fixedExcludeRefsById = useMemo(
-		(): ExcludeRefsById | undefined => (props.excludeRefs ? { ...props.excludeRefs } : undefined),
-		[props.excludeRefs],
+		(): ExcludeRefsById | undefined => (excludeRefs ? { ...excludeRefs } : undefined),
+		[excludeRefs],
 	);
 	const handleOnToggleRefsVisibilityClick = useCallback(
 		(_event: any, refs: GraphRefOptData[], visible: boolean) => {
@@ -445,9 +456,9 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 					},
 				);
 			}
-			initProps.onChangeRefsVisibility?.({ refs: refs, visible: visible });
+			onChangeRefsVisibility?.({ refs: refs, visible: visible });
 		},
-		[fixedExcludeRefsById, initProps.onChangeRefsVisibility],
+		[fixedExcludeRefsById, onChangeRefsVisibility],
 	);
 
 	const handleOnDoubleClickRef = useCallback(
@@ -458,19 +469,19 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 			metadata?: GraphRefMetadataItem,
 		) => {
 			if (refGroup.length > 0) {
-				initProps.onRefDoubleClick?.({ ref: refGroup[0], metadata: metadata });
+				onRefDoubleClick?.({ ref: refGroup[0], metadata: metadata });
 			}
 		},
-		[initProps.onRefDoubleClick],
+		[onRefDoubleClick],
 	);
 
 	const handleOnDoubleClickRow = useCallback(
 		(_event: React.MouseEvent<HTMLButtonElement>, graphZoneType: GraphZoneType, row: GraphRow) => {
 			if (graphZoneType === refZone) return;
 
-			initProps.onRowDoubleClick?.({ row: row, preserveFocus: true });
+			onRowDoubleClick?.({ row: row, preserveFocus: true });
 		},
-		[initProps.onRowDoubleClick],
+		[onRowDoubleClick],
 	);
 
 	/**
@@ -577,7 +588,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 
 			return { contexts: contexts, selectedShas: selectedShas };
 		},
-		[getParsedSelectionContext, props.rows],
+		[getParsedSelectionContext],
 	);
 
 	const handleSelectGraphRows = useCallback(
@@ -586,9 +597,9 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 			const newContext = rows.length > 1 ? computeSelectionContext(rows, focusedRow, state) : undefined;
 			setSelectionContexts(newContext);
 
-			initProps.onChangeSelection?.(rows, focusedRow, state);
+			onChangeSelection?.(rows, focusedRow, state);
 		},
-		[computeSelectionContext, initProps.onChangeSelection],
+		[computeSelectionContext, onChangeSelection],
 	);
 
 	const handleRowContextMenu = useCallback(
@@ -600,33 +611,36 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 				? selectionContexts.contexts.get(graphRow.type)
 				: emptySelectionContext;
 
-			setContext({
-				...context,
-				graph: {
-					...(context?.graph != null && typeof context.graph === 'string'
-						? JSON.parse(context.graph)
-						: context?.graph),
-					...newSelectionContext,
+			setState(current => ({
+				...current,
+				context: {
+					...current.context,
+					graph: {
+						...(current.context?.graph != null && typeof current.context.graph === 'string'
+							? JSON.parse(current.context.graph)
+							: current.context?.graph),
+						...newSelectionContext,
+					},
 				},
-			});
+			}));
 
-			initProps.onRowContextMenu?.({ graphZoneType: graphZoneType, graphRow: graphRow });
+			onRowContextMenu?.({ graphZoneType: graphZoneType, graphRow: graphRow });
 		},
-		[selectionContexts, context, initProps.onRowContextMenu],
+		[selectionContexts, onRowContextMenu],
 	);
 
-	const emptyConfig = useMemo(() => ({}) as unknown as NonNullable<typeof props.config>, []);
-	const config = useMemo(() => props.config ?? emptyConfig, [props.config, emptyConfig]);
+	const emptyConfig = useMemo(() => ({}) as unknown as NonNullable<typeof graphConfig>, []);
+	const config = useMemo(() => graphConfig ?? emptyConfig, [graphConfig, emptyConfig]);
 
 	// Memoize highlightedShas to avoid creating new object references
 	const highlightedShas = useMemo(() => {
-		if (props.searchResults == null) return undefined;
+		if (searchResults == null) return undefined;
 		// Forces the graph to show no commits, because this set will never match any commits
-		if (!props.searchResults.count) return { [emptySetMarker]: true };
+		if (!searchResults.count) return { [emptySetMarker]: true };
 
 		// Cast the { [id: string]: number } object to { [id: string]: boolean } for performance
-		return props.searchResults.ids as GraphContainerProps['highlightedShas'];
-	}, [props.searchResults]);
+		return searchResults.ids as GraphContainerProps['highlightedShas'];
+	}, [searchResults]);
 
 	const formatCommitMessage = (commitMessage: string) => {
 		const { summary, body } = splitCommitMessage(commitMessage);
@@ -736,9 +750,9 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 			switch (row.type) {
 				case 'work-dir-changes':
 					return (
-						<div className="graph-row-actions" onMouseOver={() => initProps.onRowActionHover?.()}>
+						<div className="graph-row-actions" onMouseOver={() => onRowActionHover?.()}>
 							<gl-button
-								onClick={() => initProps.onRowAction?.({ action: 'compose-commits', row: row })}
+								onClick={() => onRowAction?.({ action: 'compose-commits', row: row })}
 								tooltip="Compose Commits..."
 								aria-label="Compose Commits..."
 							>
@@ -748,7 +762,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 								<gl-button
 									appearance="toolbar"
 									onClick={() =>
-										initProps.onRowAction?.({ action: 'generate-commit-message', row: row })
+										onRowAction?.({ action: 'generate-commit-message', row: row })
 									}
 									tooltip="Generate Commit Message"
 									aria-label="Generate Commit Message"
@@ -757,7 +771,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 								</gl-button>
 								<gl-button
 									appearance="toolbar"
-									onClick={() => initProps.onRowAction?.({ action: 'stash-save', row: row })}
+									onClick={() => onRowAction?.({ action: 'stash-save', row: row })}
 									tooltip="Stash All Changes..."
 									aria-label="Stash All Changes..."
 								>
@@ -771,7 +785,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 				// 		<div className="graph-row-actions">
 				// 			<gl-button
 				// 				appearance="toolbar"
-				// 				onClick={() => initProps.onRowAction?.({ action: 'stash-pop', row: row })}
+				// 				onClick={() => onRowAction?.({ action: 'stash-pop', row: row })}
 				// 				tooltip="Pop Stash..."
 				// 				aria-label="Pop Stash..."
 				// 			>
@@ -779,7 +793,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 				// 			</gl-button>
 				// 			<gl-button
 				// 				appearance="toolbar"
-				// 				onClick={() => initProps.onRowAction?.({ action: 'stash-drop', row: row })}
+				// 				onClick={() => onRowAction?.({ action: 'stash-drop', row: row })}
 				// 				tooltip="Drop Stash..."
 				// 				aria-label="Drop Stash..."
 				// 			>
@@ -792,7 +806,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 				// 		return (
 				// 			<div className="graph-row-actions">
 				// 				<gl-button
-				// 					onClick={() => initProps.onRowAction?.({ action: 'recompose-branch', row: row })}
+				// 					onClick={() => onRowAction?.({ action: 'recompose-branch', row: row })}
 				// 					tooltip="Recompose Branch..."
 				// 					aria-label="Recompose Branch..."
 				// 				>
@@ -846,7 +860,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 			onGraphColumnsReOrdered={handleOnGraphColumnsReOrdered}
 			onGraphMouseLeave={handleOnGraphMouseLeave}
 			onGraphRowHovered={(e, graphZoneType, graphRow) =>
-				initProps.onRowHover?.({
+				onRowHover?.({
 					clientX: e.clientX,
 					currentTarget: e.currentTarget,
 					graphRow: graphRow,
@@ -854,7 +868,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 				})
 			}
 			onGraphRowUnhovered={(e, graphZoneType, graphRow) =>
-				initProps.onRowUnhover?.({
+				onRowUnhover?.({
 					relatedTarget: e.nativeEvent.relatedTarget ?? e.relatedTarget,
 					graphRow: graphRow,
 					graphZoneType: graphZoneType,

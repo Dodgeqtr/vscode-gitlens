@@ -1,0 +1,69 @@
+diff --git a/dist/index.js b/dist/index.js
+index 8f57ea4..409bf65 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,8 +1,5 @@
+ 'use strict';
+ 
+-try {
+-  module.exports = require('bindings')('addon.node').convert;
+-} catch (err) {
+-  module.exports = require('../jssrc/index.js');
+-}
++// The bundled portable implementation is the supported build path here.
++module.exports = require('../jssrc/index.js');
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/dist/index.mjs b/dist/index.mjs
+index ea4d8da..b70d5bf 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1,8 +1,5 @@
+ 'use strict';
+ 
+-try {
+-  module.exports = require('bindings')('addon.node').convert;
+-} catch (err) {
+-  module.exports = require('../jssrc/index.js');
+-}
++// The bundled portable implementation is the supported build path here.
++module.exports = require('../jssrc/index.js');
+ //# sourceMappingURL=index.mjs.map
+\ No newline at end of file
+diff --git a/package.json b/package.json
+index ba5d4a2..47fead9 100644
+--- a/package.json
++++ b/package.json
+@@ -47,7 +47,7 @@
+     "cz": "env NODE_ENV=${NODE_ENV:-cli} git cz",
+     "emcc": "miniquery -p \"targets.#.sources.#\" ./binding.gyp | grep -v \"csrc/addon.cc\" | xargs emcc --bind -o jssrc/ttf2woff2.js -O3 --memory-init-file 0 -s \"TOTAL_MEMORY=536870912\" -s \"ALLOW_MEMORY_GROWTH=1\" -s BINARYEN_ASYNC_COMPILATION=0 -s 'EXPORTED_RUNTIME_METHODS=[\"getValue\", \"writeArrayToMemory\"]' -s NODEJS_CATCH_EXIT=0 -s NODEJS_CATCH_REJECTION=0 --post-js jssrc/post.js csrc/fallback.cc",
+     "emcc-debug": "miniquery -p \"targets.#.sources.#\" ./binding.gyp | grep -v \"csrc/addon.cc\" | xargs emcc --bind -o jssrc/ttf2woff2.js -s \"ALLOW_MEMORY_GROWTH=1\" -s \"ASSERTIONS=1\" -s BINARYEN_ASYNC_COMPILATION=0 -s 'EXPORTED_RUNTIME_METHODS=[\"getValue\", \"writeArrayToMemory\"]' -s NODEJS_CATCH_EXIT=0 -s NODEJS_CATCH_REJECTION=0 --post-js jssrc/post.js csrc/fallback.cc",
+-    "install": "((node-gyp configure && node-gyp build) > builderror.log) || (exit 0)",
++    "install": "node -e \"require('./jssrc/index.js')\"",
+     "jest": "NODE_ENV=test jest",
+     "lint": "eslint 'src/**/*.js' 'jssrc/**/*.js'",
+     "make": "node-gyp build",
+@@ -81,8 +81,7 @@
+   "dependencies": {
+     "bindings": "^1.5.0",
+     "bufferstreams": "^3.0.0",
+-    "nan": "^2.14.2",
+-    "node-gyp": "^9.0.0"
++    "nan": "^2.14.2"
+   },
+   "devDependencies": {
+     "@babel/cli": "^7.12.1",
+diff --git a/src/index.js b/src/index.js
+index 37feecd..8e0d404 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -1,7 +1,4 @@
+ 'use strict';
+ 
+-try {
+-  module.exports = require('bindings')('addon.node').convert;
+-} catch (err) {
+-  module.exports = require('../jssrc/index.js');
+-}
++// The bundled portable implementation is the supported build path here.
++module.exports = require('../jssrc/index.js');

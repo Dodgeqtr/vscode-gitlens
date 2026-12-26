@@ -32,6 +32,9 @@ jobs:
             - name: Production security audit
               run: pnpm audit --prod
 
+            - name: Dependency security regression tests
+              run: node --test scripts/dependency-security.test.mjs
+
             - name: TypeScript validation
               run: |
                   pnpm exec tsc --project tsconfig.node.json --noEmit --incremental false

@@ -10,9 +10,15 @@ minimumReleaseAgeExclude:
     - ovsx@0.10.8
 
 patchedDependencies:
+    'ttf2woff2@5.0.0': patches/ttf2woff2@5.0.0.patch
     '@eamodio/eslint-lite-webpack-plugin@0.5.0': patches/@eamodio__eslint-lite-webpack-plugin@0.5.0.patch
+    'domutils@4.1.0': patches/domutils@4.1.0.patch
+    'eslint-plugin-import-x@4.16.1': patches/eslint-plugin-import-x@4.16.1.patch
+    'koa@3.3.1': patches/koa@3.3.1.patch
+    '@vscode/test-web@0.0.78': patches/@vscode__test-web@0.0.78.patch
 
 overrides:
+    'ttf2woff2@5.0.0>node-gyp': '-'
     '@types/vscode': '1.95.0'
     'esbuild': '0.27.2'
     'https-proxy-agent': '5.0.1'
@@ -28,7 +34,7 @@ overrides:
     'flatted@>=3.0.0 <3.4.2': '3.4.2'
     'form-data@>=4.0.0 <4.0.6': '4.0.6'
     'immutable@>=5.0.0 <5.1.8': '5.1.8'
-    'koa@>=3.0.0 <3.1.2': '3.1.2'
+    'koa@>=3.0.0 <3.3.1': '3.3.1'
     'linkify-it@>=5.0.0 <5.0.2': '5.0.2'
     'minimatch@>=3.0.0 <3.1.4': '3.1.4'
     'nanoid@>=3.0.0 <3.3.18': '3.3.18'
@@ -52,7 +58,7 @@ overrides:
     'morgan@>=1.0.0 <1.12.1': '1.12.1'
     'picomatch@>=4.0.0 <4.0.4': '4.0.4'
     'postcss@>=8.0.0 <8.5.23': '8.5.23'
-    'postcss-selector-parser@>=7.0.0 <7.1.6': '7.1.6'
+    'postcss-selector-parser@>=7.0.0 <7.1.8': '7.1.8'
     'js-yaml@>=4.0.0 <4.3.2': '4.3.2'
     'svgo@>=4.0.0 <4.1.0': '4.1.0'
     'tmp@>=0.2.0 <0.2.7': '0.2.7'
@@ -61,10 +67,18 @@ overrides:
     '@babel/core@>=7.0.0 <7.29.6': '7.29.6'
     '@humanfs/node@>=0.16.0 <0.16.8': '0.16.8'
     '@tootallnate/once@>=2.0.0 <2.0.1': '2.0.1'
-    'serialize-javascript@>=7.0.0 <7.1.3': '7.1.3'
+    'serialize-javascript@>=6.0.0 <7.1.3': '7.1.3'
     'diff@>=8.0.0 <8.0.3': '8.0.3'
     'lodash@>=4.0.0 <4.18.1': '4.18.1'
     '@twbs/fantasticon>svg2ttf': '6.1.0'
     'follow-redirects@>=1.0.0 <1.16.2': '1.16.2'
     '@vscode/test-cli>glob': '14.0.9'
     'test-exclude@8.0.0>glob': '14.0.9'
+    'semver@>=7.0.0 <7.8.6': '7.8.6'
+    'minimatch@>=7.0.0 <11.0.8': '11.0.12'
+    'mocha>glob': '14.0.9'
+    'read-package-json>glob': '14.0.9'
+    'parse5@>=7.0.0 <8.1.1': '8.1.1'
+    'cheerio>parse5-htmlparser2-tree-adapter': '8.0.2'
+    'domutils@>=1.0.0 <4.1.0': '4.1.0'
+    'css-what@>=2.0.0 <8.1.0': '8.1.0'
