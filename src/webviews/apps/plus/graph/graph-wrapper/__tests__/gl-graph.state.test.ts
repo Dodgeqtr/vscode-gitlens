@@ -28,7 +28,10 @@ suite('Graph wrapper subscriber context state', () => {
 	test('explicitly clearing the base clears selection, unlike an omitted field', () => {
 		const base = { graph: { branch: 'main' } };
 		const overlay = { graph: { branch: 'main', selection: 'row-a' } };
-		const state: { props: { context?: typeof base }; context?: typeof base } = { props: { context: base }, context: overlay };
+		const state: { props: { context?: typeof base }; context?: typeof base } = {
+			props: { context: base },
+			context: overlay,
+		};
 		assert.strictEqual(applyGraphWrapperUpdate({ ...state, context: state.context }, {}).context, overlay);
 		const cleared = applyGraphWrapperUpdate({ ...state, context: state.context }, { context: undefined });
 		assert.strictEqual(cleared.context, undefined);

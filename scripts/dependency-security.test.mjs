@@ -43,12 +43,20 @@ test('actual Mocha parallel worker serialization handles successes and failures'
 	const bad = path.join(dir, 'bad.cjs');
 	await writeFile(good1, "describe('worker A',()=>it('passes',()=>require('node:assert/strict').equal(1,1)));");
 	await writeFile(good2, "describe('worker B',()=>it('passes',()=>require('node:assert/strict').equal(2,2)));");
-	await writeFile(bad, "describe('worker C',()=>it('intentional negative',()=>require('node:assert/strict').equal(1,2)));");
-	const run = files => spawnSync(process.execPath, [bin, '--parallel', '--jobs', '2', '--reporter', 'json', '--no-config', '--timeout', '5000', ...files], {
-		cwd: dir,
-		encoding: 'utf8',
-		timeout: 20000,
-	});
+	await writeFile(
+		bad,
+		"describe('worker C',()=>it('intentional negative',()=>require('node:assert/strict').equal(1,2)));",
+	);
+	const run = files =>
+		spawnSync(
+			process.execPath,
+			[bin, '--parallel', '--jobs', '2', '--reporter', 'json', '--no-config', '--timeout', '5000', ...files],
+			{
+				cwd: dir,
+				encoding: 'utf8',
+				timeout: 20000,
+			},
+		);
 	const positive = run([good1, good2]);
 	assert.equal(positive.status, 0, positive.stderr);
 	assert.equal(JSON.parse(positive.stdout).stats.passes, 2);
@@ -64,19 +72,32 @@ test('HTML/CSS DOM and CSP generation preserve the production policy', async t =
 	assert.equal($('section.fixture > p[data-x="a"]').text(), 'safe');
 	// Overlapping roots must not duplicate leaf results or lose traversal order.
 	assert.equal($('main, section.fixture').find('p').length, 1);
-	assert.deepEqual($('main, section.fixture').find('section, p').map((_, el) => el.tagName).get(), ['section', 'p']);
+	assert.deepEqual(
+		$('main, section.fixture')
+			.find('section, p')
+			.map((_, el) => el.tagName)
+			.get(),
+		['section', 'p'],
+	);
 	assert.match($.html(), /data-x="a"/);
 	assert.throws(() => $('section['));
 	// Node 22.12's mixed CJS/ESM loader requires sequential module evaluation here.
 	const { optimize } = await import('svgo');
-	const svg = optimize('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>.a{fill:red}</style><path class="a" d="M0 0H10V10Z"/></svg>');
+	const svg = optimize(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>.a{fill:red}</style><path class="a" d="M0 0H10V10Z"/></svg>',
+	);
 	assert.match(svg.data, /<svg\b/);
 	assert.match(svg.data, /<path\b/);
 	await writeFile(path.join(dir, 'fixture.html'), '<section class="fixture">safe</section>');
 	await writeFile(path.join(dir, 'entry.js'), "import html from './fixture.html'; console.log(html);");
 	const csp = new CspHtmlPlugin(
 		{ 'default-src': "'none'", 'script-src': ["'nonce-#{cspNonce}'"], 'style-src': ["'nonce-#{cspNonce}'"] },
-		{ enabled: true, hashingMethod: 'sha256', hashEnabled: { 'script-src': true, 'style-src': true }, nonceEnabled: { 'script-src': true, 'style-src': true } },
+		{
+			enabled: true,
+			hashingMethod: 'sha256',
+			hashEnabled: { 'script-src': true, 'style-src': true },
+			nonceEnabled: { 'script-src': true, 'style-src': true },
+		},
 	);
 	csp.createNonce = () => '#{cspNonce}';
 	const config = {
@@ -85,7 +106,13 @@ test('HTML/CSS DOM and CSP generation preserve the production policy', async t =
 		entry: './entry.js',
 		output: { path: path.join(dir, 'dist'), filename: 'bundle.js' },
 		module: { rules: [{ test: /\.html$/, use: require.resolve('html-loader') }] },
-		plugins: [new HtmlWebpackPlugin({ templateContent: '<!doctype html><html><head><style>.fixture{color:red}</style></head><body><script>console.log("fixture")</script></body></html>' }), csp],
+		plugins: [
+			new HtmlWebpackPlugin({
+				templateContent:
+					'<!doctype html><html><head><style>.fixture{color:red}</style></head><body><script>console.log("fixture")</script></body></html>',
+			}),
+			csp,
+		],
 	};
 	const stats = await compile(config);
 	assert.equal(stats.hasErrors(), false, stats.toString({ all: false, errors: true }));
@@ -127,9 +154,18 @@ test('real import-x rule preserves allow/forbid matching with safe globs in ESM 
 	}
 	for (const plugin of [esm, cjs.default ?? cjs]) {
 		const linter = new Linter({ cwd: dir });
-		const check = (target, options) => linter.verify('import ' + JSON.stringify(target) + ';', [
-			{ files: ['**/*.js'], plugins: { 'import-x': plugin }, rules: { 'import-x/no-internal-modules': ['error', options] } },
-		], { filename: path.join(dir, 'entry.js') });
+		const check = (target, options) =>
+			linter.verify(
+				'import ' + JSON.stringify(target) + ';',
+				[
+					{
+						files: ['**/*.js'],
+						plugins: { 'import-x': plugin },
+						rules: { 'import-x/no-internal-modules': ['error', options] },
+					},
+				],
+				{ filename: path.join(dir, 'entry.js') },
+			);
 		const expectViolation = (target, options) => {
 			const messages = check(target, options);
 			assert.equal(messages.length, 1, JSON.stringify(messages));
@@ -155,14 +191,19 @@ test('Koa delimiter validation and actual test-web static listener reject malfor
 	const Koa = webRequire('koa');
 	const koa = new Koa();
 	const context = host => koa.createContext({ headers: { host }, url: '/', method: 'GET', socket: {} }, {});
-	for (const host of ['localhost', 'localhost:3000', '127.0.0.1:3000', '[::1]:3000', 'test.invalid']) assert.equal(context(host).request.host, host);
+	for (const host of ['localhost', 'localhost:3000', '127.0.0.1:3000', '[::1]:3000', 'test.invalid'])
+		assert.equal(context(host).request.host, host);
 	for (const delimiter of ['/', '\\', '?', '#', ' ']) {
 		const ctx = context('test.invalid' + delimiter + 'invalid');
 		assert.equal(ctx.request.host, '');
 		assert.equal(ctx.request.hostname, '');
 	}
 	const proxy = new Koa({ proxy: true });
-	const forwarded = host => proxy.createContext({ headers: { host: 'localhost', 'x-forwarded-host': host }, url: '/', method: 'GET', socket: {} }, {});
+	const forwarded = host =>
+		proxy.createContext(
+			{ headers: { host: 'localhost', 'x-forwarded-host': host }, url: '/', method: 'GET', socket: {} },
+			{},
+		);
 	assert.equal(forwarded('test.invalid:3000').request.host, 'test.invalid:3000');
 	assert.equal(forwarded('test.invalid/invalid').request.host, '');
 	const dir = await fixture(t);
@@ -173,24 +214,37 @@ test('Koa delimiter validation and actual test-web static listener reject malfor
 	const { request } = await import('node:http');
 	const server = app.listen(0, '127.0.0.1');
 	t.after(() => new Promise(resolve => server.close(resolve)));
-	await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
-	const get = (host, forwardedHost) => new Promise((resolve, reject) => {
-		const req = request({ hostname: '127.0.0.1', port: server.address().port, path: '/static/build/fixture.txt', headers: { Host: host, ...(forwardedHost ? { 'X-Forwarded-Host': forwardedHost } : {}) } }, res => {
-			let body = '';
-			res.setEncoding('utf8');
-			res.on('data', chunk => body += chunk);
-			res.on('end', () => resolve({ status: res.statusCode, body }));
-		});
-		req.on('error', reject);
-		req.end();
+	await new Promise((resolve, reject) => {
+		server.once('listening', resolve);
+		server.once('error', reject);
 	});
+	const get = (host, forwardedHost) =>
+		new Promise((resolve, reject) => {
+			const req = request(
+				{
+					hostname: '127.0.0.1',
+					port: server.address().port,
+					path: '/static/build/fixture.txt',
+					headers: { Host: host, ...(forwardedHost ? { 'X-Forwarded-Host': forwardedHost } : {}) },
+				},
+				res => {
+					let body = '';
+					res.setEncoding('utf8');
+					res.on('data', chunk => (body += chunk));
+					res.on('end', () => resolve({ status: res.statusCode, body }));
+				},
+			);
+			req.on('error', reject);
+			req.end();
+		});
 	for (const host of ['localhost', 'localhost:3000', '127.0.0.1:3000', '[::1]:3000', 'dev.test.invalid']) {
 		assert.deepEqual(await get(host), { status: 200, body: 'synthetic' });
 	}
 	// The actual test-web application has proxy disabled; forwarded headers do not override Host.
 	assert.equal(app.proxy, false);
 	assert.deepEqual(await get('localhost:3000', 'test.invalid/invalid'), { status: 200, body: 'synthetic' });
-	for (const delimiter of ['/', '\\', '?', '#', '@', ',']) assert.equal((await get('test.invalid' + delimiter + 'invalid')).status, 400);
+	for (const delimiter of ['/', '\\', '?', '#', '@', ','])
+		assert.equal((await get('test.invalid' + delimiter + 'invalid')).status, 400);
 	for (const host of ['localhost:99999', 'user:pass@localhost', '[::zz]:3000', '[::1', '[::1]:99999']) {
 		assert.equal((await get(host)).status, 400);
 	}

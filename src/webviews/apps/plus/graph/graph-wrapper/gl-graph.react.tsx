@@ -761,9 +761,7 @@ export const GlGraphReact = memo((initProps: GraphWrapperInitProps) => {
 							<div>
 								<gl-button
 									appearance="toolbar"
-									onClick={() =>
-										onRowAction?.({ action: 'generate-commit-message', row: row })
-									}
+									onClick={() => onRowAction?.({ action: 'generate-commit-message', row: row })}
 									tooltip="Generate Commit Message"
 									aria-label="Generate Commit Message"
 								>
